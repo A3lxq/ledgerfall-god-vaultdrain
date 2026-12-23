@@ -1,0 +1,50 @@
+#cloud-config
+# First-boot configuration for the "ledgerfall-god-vaultdrain" CTF VM
+# (Ledgerfall Labs series). Native build -- no Docker, matching the
+# Dockerfile's own package list exactly. This file only establishes
+# accounts, packages, and SSH policy; vm/scripts/remote-provision.sh
+# (run over SSH) deploys the actual challenge (Foundry, Anvil, flagd).
+
+hostname: ledgerfall-god-vaultdrain
+manage_etc_hosts: true
+
+users:
+  - name: ctfbuilder
+    gecos: "CTF build/maintenance account (instructor-only, key-based)"
+    groups: [sudo]
+    sudo: ["ALL=(ALL) NOPASSWD:ALL"]
+    shell: /bin/bash
+    lock_passwd: true
+    ssh_authorized_keys:
+      - "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAbu57BTzGX5bn2ttw75gToDU9znDfA+Y+O36O92lNHy ctf-instructor-build-key"
+
+chpasswd:
+  expire: false
+
+ssh_pwauth: false
+disable_root: true
+
+apt:
+  primary:
+    - arches: [default]
+      uri: https://archive.ubuntu.com/ubuntu
+  security:
+    - arches: [default]
+      uri: https://security.ubuntu.com/ubuntu
+
+package_update: true
+package_upgrade: false
+packages:
+  - curl
+  - ca-certificates
+  - git
+  - build-essential
+  - openssh-server
+  - sudo
+  - nano
+  - python3
+  - python3-pip
+  - python3-venv
+
+runcmd:
+  - [bash, -c, "echo 'cloud-init base config applied' > /var/log/ctf-cloudinit.log"]
