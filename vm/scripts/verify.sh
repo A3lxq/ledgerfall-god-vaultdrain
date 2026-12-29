@@ -12,6 +12,7 @@ PORT=2220
 HOST="ctfbuilder@127.0.0.1"
 SSH_OPTS=(-i "$KEY" -p "$PORT" -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=/dev/null -o ConnectTimeout=10)
 RELEASE_SECRET=$(cat ../organizer/release-secret.txt)
+FLAG_PREFIX="${FLAG_PREFIX:-HLC}"
 
 SSH() { ssh "${SSH_OPTS[@]}" "$HOST" "$@"; }
 
@@ -21,7 +22,7 @@ check() {
     want=$(python3 -c "
 import hmac, hashlib
 d = hmac.new('$RELEASE_SECRET'.encode(), f'ledgerfall-god-vaultdrain:$n'.encode(), hashlib.sha256).hexdigest()
-print(f'HLC{{{d[:10]}}}')")
+print(f'$FLAG_PREFIX{{{d[:10]}}}')")
     if [ "$got" = "$want" ]; then
         echo "flag $n: OK ($got)"
     else
@@ -59,13 +60,13 @@ done
 echo "== Flags 6-10: SSH foothold + 'nano' GTFOBins escape, read directly via ctfbuilder's own sudo =="
 F6=$(SSH "sudo cat /home/svc_godvault/user.txt")
 check 6 "$F6"
-F7=$(SSH "sudo cat /home/svc_godvault/notes.txt" | grep -oE 'HLC\{[a-f0-9]{10}\}')
+F7=$(SSH "sudo cat /home/svc_godvault/notes.txt" | grep -oE "${FLAG_PREFIX}\{[a-f0-9]{10}\}")
 check 7 "$F7"
-F8=$(SSH "sudo cat /var/log/ledgerfall_ops.log" | grep -oE 'HLC\{[a-f0-9]{10}\}')
+F8=$(SSH "sudo cat /var/log/ledgerfall_ops.log" | grep -oE "${FLAG_PREFIX}\{[a-f0-9]{10}\}")
 check 8 "$F8"
 ROOT_OUT=$(SSH "sudo cat /root/audit_notes.txt /root/root.txt")
-F9=$(echo "$ROOT_OUT" | grep -oE 'HLC\{[a-f0-9]{10}\}' | sed -n 1p)
-F10=$(echo "$ROOT_OUT" | grep -oE 'HLC\{[a-f0-9]{10}\}' | sed -n 2p)
+F9=$(echo "$ROOT_OUT" | grep -oE "${FLAG_PREFIX}\{[a-f0-9]{10}\}" | sed -n 1p)
+F10=$(echo "$ROOT_OUT" | grep -oE "${FLAG_PREFIX}\{[a-f0-9]{10}\}" | sed -n 2p)
 check 9 "$F9"
 check 10 "$F10"
 
