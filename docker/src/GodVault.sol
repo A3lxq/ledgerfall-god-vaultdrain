@@ -102,8 +102,9 @@ contract GodVault {
 
     function claimReward() external {
         uint256 price = amm.getPrice();
-        uint256 reward = (token.balanceOf(msg.sender) * price) / 1e18 / 100;
-        require(reward > 0, "nothing to claim");
+        uint256 entitlement = (token.balanceOf(msg.sender) * price) / 1e18 / 100;
+        require(entitlement > claimedTotal[msg.sender], "nothing to claim");
+        uint256 reward = entitlement - claimedTotal[msg.sender];
         require(reward <= address(this).balance, "vault depleted");
         (bool ok, ) = msg.sender.call{value: reward}("");
         require(ok, "payout failed");
